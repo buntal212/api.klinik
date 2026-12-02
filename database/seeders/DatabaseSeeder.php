@@ -3,8 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Master\MasterKepegawaianSeeder;
+use Database\Seeders\Master\MasterSubmenuSeeder;
+use Database\Seeders\Pengaturan\AdminMenuSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,11 +19,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call([
+            AdminMenuSeeder::class,
+            MasterSubmenuSeeder::class,
+            MasterKepegawaianSeeder::class,
+        ]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        User::query()
+            ->where('email', 'sasa@udumbara-informatika.local')
+            ->update(['username' => 'sa']);
+
+        User::query()->updateOrCreate(['username' => 'sa'], [
+            'name' => 'Sasa',
+            'email' => 'sasa@udumbara-informatika.local',
+            'email_verified_at' => now(),
+            'password' => Hash::make('sasa0102'),
         ]);
     }
 }
