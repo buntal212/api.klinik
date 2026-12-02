@@ -3,7 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Master\MasterDaerahSubmenuSeeder;
 use Database\Seeders\Master\MasterKepegawaianSeeder;
+use Database\Seeders\Master\MasterPoliSubmenuSeeder;
+use Database\Seeders\Master\MasterSistemBayarSubmenuSeeder;
 use Database\Seeders\Master\MasterSubmenuSeeder;
 use Database\Seeders\Pengaturan\AdminMenuSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -22,6 +25,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminMenuSeeder::class,
             MasterSubmenuSeeder::class,
+            MasterPoliSubmenuSeeder::class,
+            MasterSistemBayarSubmenuSeeder::class,
+            MasterDaerahSubmenuSeeder::class,
             MasterKepegawaianSeeder::class,
         ]);
 
