@@ -11,6 +11,7 @@ use Database\Seeders\Master\MasterPoliSubmenuSeeder;
 use Database\Seeders\Master\MasterSistemBayarSubmenuSeeder;
 use Database\Seeders\Master\MasterSubmenuSeeder;
 use Database\Seeders\Master\ObatSeeder;
+use Database\Seeders\Master\PelayananSubmenuSeeder;
 use Database\Seeders\Master\TarifSeeder;
 use Database\Seeders\Master\TindakanSeeder;
 use Database\Seeders\Master\WilayahSeeder;
@@ -28,6 +29,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        User::query()->updateOrCreate(['username' => 'sa'], [
+            'name' => 'Sasa',
+            'email' => 'sasa@udumbara-informatika.local',
+            'email_verified_at' => now(),
+            'password' => Hash::make('sasa0102'),
+        ]);
+
         $this->call([
             AdminMenuSeeder::class,
             MasterSubmenuSeeder::class,
@@ -36,22 +44,13 @@ class DatabaseSeeder extends Seeder
             MasterDaerahSubmenuSeeder::class,
             MasterKepegawaianSeeder::class,
             MasterMedisSubmenuSeeder::class,
+            PelayananSubmenuSeeder::class,
             WilayahSeeder::class,
             DiagnosaSeeder::class,
             TindakanSeeder::class,
             ObatSeeder::class,
             TarifSeeder::class,
-        ]);
-
-        User::query()
-            ->where('email', 'sasa@udumbara-informatika.local')
-            ->update(['username' => 'sa']);
-
-        User::query()->updateOrCreate(['username' => 'sa'], [
-            'name' => 'Sasa',
-            'email' => 'sasa@udumbara-informatika.local',
-            'email_verified_at' => now(),
-            'password' => Hash::make('sasa0102'),
+            PelayananSeeder::class,
         ]);
     }
 }

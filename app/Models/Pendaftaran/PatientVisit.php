@@ -5,9 +5,15 @@ namespace App\Models\Pendaftaran;
 use App\Models\Master\Pegawai;
 use App\Models\Master\Poli;
 use App\Models\Master\SistemBayar;
+use App\Models\Pelayanan\VisitDiagnosis;
+use App\Models\Pelayanan\VisitExamination;
+use App\Models\Pelayanan\VisitPrescription;
+use App\Models\Pelayanan\VisitProcedure;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Transaksi kunjungan sekaligus snapshot identitas dan demografi pasien
@@ -71,5 +77,25 @@ class PatientVisit extends Model
     public function payer(): BelongsTo
     {
         return $this->belongsTo(SistemBayar::class, 'sistem_bayar_id');
+    }
+
+    public function examination(): HasOne
+    {
+        return $this->hasOne(VisitExamination::class, 'patient_visit_id');
+    }
+
+    public function diagnoses(): HasMany
+    {
+        return $this->hasMany(VisitDiagnosis::class, 'patient_visit_id');
+    }
+
+    public function procedures(): HasMany
+    {
+        return $this->hasMany(VisitProcedure::class, 'patient_visit_id');
+    }
+
+    public function prescriptions(): HasMany
+    {
+        return $this->hasMany(VisitPrescription::class, 'patient_visit_id');
     }
 }
