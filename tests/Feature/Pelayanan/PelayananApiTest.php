@@ -243,6 +243,49 @@ test('saves examination and replaces diagnoses, procedures and prescriptions', f
         ->and($visit->fresh()->prescriptions()->first()->jumlah)->toBe(20);
 });
 
+test('returns full nested shape in list so frontend renders all fields', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'finished');
+
+    $visit->forceFill([
+        'age_years' => 45,
+        'age_months' => 3,
+        'age_days' => 12,
+        'patient_phone' => '081234567890',
+        'patient_address' => 'Jl. Contoh No. 1',
+        'chief_complaint' => 'Sakit kepala',
+        'patient_nik' => '3174030105810001',
+    ])->save();
+
+    $visit->examination()->create([
+        'vital_signs' => ['systolic' => 120, 'diastolic' => 80, 'heart_rate' => 78],
+        'subjective' => 'Sakit kepala',
+        'objective' => 'Stabil',
+        'assessment' => 'Efusio',
+        'plan' => 'Istirahat',
+        'examined_by' => $masters['user']->id,
+        'examined_at' => now(),
+    ]);
+
+    $response = $this->getJson('/api/v1/pelayanan/kunjungan?per_page=10')
+        ->assertOk();
+
+    $row = $response->json('data.0');
+
+    expect($row)
+        ->and($row['age_label'])->toBeString()->not->toBeEmpty()
+        ->and($row['poli']['nama_poli'])->toBe('Poli Umum')
+        ->and($row['practitioner']['name'])->toBeString()->not->toBeEmpty()
+        ->and($row['payer']['nama_sistem_bayar'])->toBe('BPJS')
+        ->and($row['payer']['jenis'])->toBe('bpjs')
+        ->and($row['medical_record_number'])->toBe($visit->patient->medical_record_number)
+        ->and($row['patient_name'])->toBe('Ibu Siti')
+        ->and($row['chief_complaint'])->toBe('Sakit kepala')
+        ->and($row['patient_phone'])->toBe('081234567890')
+        ->and($row['patient_nik_masked'])->toBeString()->not->toBeEmpty()
+        ->and($row['examination']['examined_at'])->not->toBeNull();
+});
+
 test('rejects examination with invalid vital signs', function () {
     $masters = preparePelayanan();
     $visit = createPelayananVisit($masters, 'planned');

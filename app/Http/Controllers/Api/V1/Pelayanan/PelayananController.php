@@ -8,6 +8,7 @@ use App\Http\Requests\Pelayanan\UpdateEncounterStatusRequest;
 use App\Models\Master\Obat;
 use App\Models\Master\Tarif;
 use App\Models\Pendaftaran\PatientVisit;
+use App\Support\AgeCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class PelayananController extends Controller
                 'patient:id,medical_record_number,name,gender,birth_date',
                 'poli:id,kode_poli,nama_poli',
                 'practitioner:id,kode_pegawai,nama,gelar_depan,gelar_belakang',
-                'payer:id,kode,nama',
+                'payer:id,kode,nama_sistem_bayar,jenis',
                 'examination:id,patient_visit_id,examined_at',
             ])
             ->when($search !== '', function ($q) use ($search): void {
@@ -56,7 +57,7 @@ class PelayananController extends Controller
         ];
 
         return response()->json([
-            'data' => $paginator->items(),
+            'data' => array_map(fn (PatientVisit $visit): array => $this->mapVisit($visit), $paginator->items()),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -65,6 +66,64 @@ class PelayananController extends Controller
             ],
             'summary' => $summary,
         ]);
+    }
+
+    /**
+     * Peta PatientVisit ke struktur untuk daftar pelayanan (sama dengan riwayat pendaftaran).
+     */
+    private function mapVisit(PatientVisit $visit): array
+    {
+        return [
+            'id' => $visit->id,
+            'visit_number' => $visit->visit_number,
+            'visit_date' => $visit->visit_date?->toDateString(),
+            'registration_time' => $visit->registration_time,
+            'visit_type' => $visit->visit_type,
+            'visit_method' => $visit->visit_method,
+            'registration_status' => $visit->registration_status,
+            'encounter_status' => $visit->encounter_status,
+            'medical_record_number' => $visit->patient?->medical_record_number,
+            'patient_name' => $visit->patient_name ?: $visit->patient?->name,
+            'patient_nik' => $visit->patient_nik,
+            'patient_nik_masked' => $this->maskNik($visit->patient_nik),
+            'patient_gender' => $visit->patient_gender,
+            'age_label' => AgeCalculator::label([
+                'years' => $visit->age_years,
+                'months' => $visit->age_months,
+                'days' => $visit->age_days,
+            ]),
+            'chief_complaint' => $visit->chief_complaint,
+            'patient_phone' => $visit->patient_phone,
+            'patient_address' => $visit->patient_address,
+            'poli' => $visit->poli ? [
+                'id' => $visit->poli->id,
+                'kode_poli' => $visit->poli->kode_poli,
+                'nama_poli' => $visit->poli->nama_poli,
+            ] : null,
+            'practitioner' => $visit->practitioner ? [
+                'id' => $visit->practitioner->id,
+                'name' => $visit->practitioner->namaLengkap(),
+            ] : null,
+            'payer' => $visit->payer ? [
+                'id' => $visit->payer->id,
+                'kode' => $visit->payer->kode,
+                'nama_sistem_bayar' => $visit->payer->nama_sistem_bayar,
+                'jenis' => $visit->payer->jenis,
+            ] : null,
+            'examination' => $visit->examination ? [
+                'id' => $visit->examination->id,
+                'examined_at' => $visit->examination->examined_at?->toIso8601String(),
+            ] : null,
+        ];
+    }
+
+    private function maskNik(?string $nik): ?string
+    {
+        if ($nik === null || $nik === '') {
+            return null;
+        }
+
+        return str_repeat('•', max(strlen($nik) - 4, 0)).substr($nik, -4);
     }
 
     public function summary(Request $request): JsonResponse
