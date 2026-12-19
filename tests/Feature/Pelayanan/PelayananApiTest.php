@@ -90,6 +90,39 @@ test('lists visits with pagination and filters', function () {
         ->assertJsonCount(2, 'data');
 });
 
+test('filters list by date range visit_date_from and visit_date_to', function () {
+    $masters = preparePelayanan();
+
+    $inRange = createPelayananVisit($masters);
+    $inRange->visit_date = '2026-12-15';
+    $inRange->save();
+
+    $beforeRange = createPelayananVisit($masters, 'finished');
+    $beforeRange->visit_date = '2026-12-01';
+    $beforeRange->save();
+
+    $response = $this->getJson('/api/v1/pelayanan/kunjungan?visit_date_from=2026-12-10&visit_date_to=2026-12-20&per_page=10')
+        ->assertOk();
+
+    $response->assertJsonPath('meta.total', 1)
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.visit_number', $inRange->visit_number);
+});
+
+test('returns summary alongside list so frontend cards stay in sync with filters', function () {
+    $masters = preparePelayanan();
+    createPelayananVisit($masters, 'planned');
+    createPelayananVisit($masters, 'finished');
+
+    $response = $this->getJson('/api/v1/pelayanan/kunjungan?per_page=10')
+        ->assertOk();
+
+    $response->assertJsonPath('summary.total', 2)
+        ->assertJsonPath('summary.planned', 1)
+        ->assertJsonPath('summary.finished', 1)
+        ->assertJsonPath('meta.total', 2);
+});
+
 test('summary counts visits per encounter status', function () {
     $masters = preparePelayanan();
     createPelayananVisit($masters, 'planned');

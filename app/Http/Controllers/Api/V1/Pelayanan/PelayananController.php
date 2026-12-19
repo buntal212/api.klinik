@@ -20,7 +20,8 @@ class PelayananController extends Controller
         $search = trim($request->string('search')->toString());
         $status = $request->string('encounter_status')->toString();
         $poliId = $request->integer('poli_id');
-        $visitDate = $request->string('visit_date')->toString();
+        $visitDateFrom = $request->string('visit_date_from')->toString();
+        $visitDateTo = $request->string('visit_date_to')->toString();
 
         $query = PatientVisit::query()
             ->with([
@@ -38,11 +39,21 @@ class PelayananController extends Controller
             })
             ->when($status !== '', fn ($q) => $q->where('encounter_status', $status))
             ->when($poliId > 0, fn ($q) => $q->where('poli_id', $poliId))
-            ->when($visitDate !== '', fn ($q) => $q->whereDate('visit_date', $visitDate))
+            ->when($visitDateFrom !== '', fn ($q) => $q->whereDate('visit_date', '>=', $visitDateFrom))
+            ->when($visitDateTo !== '', fn ($q) => $q->whereDate('visit_date', '<=', $visitDateTo))
             ->latest('visit_date')
             ->latest('id');
 
         $paginator = $query->paginate($perPage);
+
+        // Summary counts for filter cards
+        $summary = [
+            'total' => (clone $query)->count(),
+            'planned' => (clone $query)->where('encounter_status', 'planned')->count(),
+            'arrived' => (clone $query)->where('encounter_status', 'arrived')->count(),
+            'in-progress' => (clone $query)->where('encounter_status', 'in-progress')->count(),
+            'finished' => (clone $query)->where('encounter_status', 'finished')->count(),
+        ];
 
         return response()->json([
             'data' => $paginator->items(),
@@ -52,6 +63,7 @@ class PelayananController extends Controller
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
             ],
+            'summary' => $summary,
         ]);
     }
 
