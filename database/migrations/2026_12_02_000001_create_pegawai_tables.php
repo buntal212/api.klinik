@@ -50,11 +50,13 @@ return new class extends Migration
             $table->index(['is_active', 'nama']);
         });
 
-        foreach ([
-            'pegawai_profesi' => 'master_profesis',
-            'pegawai_jabatan' => 'master_jabatans',
-            'pegawai_unit_kerja' => 'master_unit_kerjas',
-        ] as $tableName => $masterTable) {
+        foreach (
+            [
+                'pegawai_profesi' => 'master_profesis',
+                'pegawai_jabatan' => 'master_jabatans',
+                'pegawai_unit_kerja' => 'master_unit_kerjas',
+            ] as $tableName => $masterTable
+        ) {
             Schema::create($tableName, function (Blueprint $table) use ($masterTable): void {
                 $foreignKey = $this->foreignKeyFor($masterTable);
                 $table->foreignId('pegawai_id')->constrained('pegawais')->cascadeOnDelete();

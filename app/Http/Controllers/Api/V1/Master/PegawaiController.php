@@ -7,6 +7,7 @@ use App\Http\Requests\Master\Pegawai\PegawaiRequest;
 use App\Http\Resources\Api\V1\Master\PegawaiResource;
 use App\Models\Master\Pegawai;
 use App\Services\Master\PegawaiService;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -33,9 +34,21 @@ class PegawaiController extends Controller
                     ->orWhere('kode_pegawai', 'like', $like)
                     ->orWhere('nip', 'like', $like));
             })
-            ->when($request->integer('profesi_id'), fn ($query, $id) => $query->whereHas('profesi', fn ($relation) => $relation->whereKey($id)))
-            ->when($request->integer('jabatan_id'), fn ($query, $id) => $query->whereHas('jabatan', fn ($relation) => $relation->whereKey($id)))
-            ->when($request->integer('unit_kerja_id'), fn ($query, $id) => $query->whereHas('unitKerja', fn ($relation) => $relation->whereKey($id)))
+            ->when($request->integer('profesi_id'), fn ($query, $id) => $query->whereExists(function (QueryBuilder $query) use ($id): void {
+                $query->from('pegawai_profesi')
+                    ->whereColumn('pegawai_profesi.pegawai_id', 'pegawais.id')
+                    ->where('pegawai_profesi.profesi_id', $id);
+            }))
+            ->when($request->integer('jabatan_id'), fn ($query, $id) => $query->whereExists(function (QueryBuilder $query) use ($id): void {
+                $query->from('pegawai_jabatan')
+                    ->whereColumn('pegawai_jabatan.pegawai_id', 'pegawais.id')
+                    ->where('pegawai_jabatan.jabatan_id', $id);
+            }))
+            ->when($request->integer('unit_kerja_id'), fn ($query, $id) => $query->whereExists(function (QueryBuilder $query) use ($id): void {
+                $query->from('pegawai_unit_kerja')
+                    ->whereColumn('pegawai_unit_kerja.pegawai_id', 'pegawais.id')
+                    ->where('pegawai_unit_kerja.unit_kerja_id', $id);
+            }))
             ->when($request->integer('status_kepegawaian_id'), fn ($query, $id) => $query->where('status_kepegawaian_id', $id))
             ->when(
                 $request->has('is_active') && $request->input('is_active') !== null && $request->input('is_active') !== '',
@@ -56,7 +69,10 @@ class PegawaiController extends Controller
             'total' => Pegawai::query()->count(),
             'aktif' => Pegawai::query()->where('is_active', true)->count(),
             'nonaktif' => Pegawai::query()->where('is_active', false)->count(),
-            'tenaga_kesehatan' => Pegawai::query()->whereHas('profesi')->count(),
+            'tenaga_kesehatan' => Pegawai::query()->whereExists(function (QueryBuilder $query): void {
+                $query->from('pegawai_profesi')
+                    ->whereColumn('pegawai_profesi.pegawai_id', 'pegawais.id');
+            })->count(),
         ]);
     }
 

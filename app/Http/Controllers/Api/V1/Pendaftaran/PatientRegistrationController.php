@@ -11,6 +11,7 @@ use App\Models\Pendaftaran\Patient;
 use App\Models\Pendaftaran\PatientVisit;
 use App\Support\AgeCalculator;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,7 +56,16 @@ class PatientRegistrationController extends Controller
     public function options(): JsonResponse
     {
         Gate::authorize('viewAny', Patient::class);
-        $doctors = Pegawai::query()->where('is_active', true)->whereHas('profesi', fn ($q) => $q->where('nama', 'like', '%dokter%'))->orderBy('nama')->get(['id', 'kode_pegawai', 'nama', 'gelar_depan', 'gelar_belakang']);
+        $doctors = Pegawai::query()
+            ->where('is_active', true)
+            ->whereExists(function (QueryBuilder $query): void {
+                $query->from('pegawai_profesi')
+                    ->join('master_profesis', 'master_profesis.id', '=', 'pegawai_profesi.profesi_id')
+                    ->whereColumn('pegawai_profesi.pegawai_id', 'pegawais.id')
+                    ->where('master_profesis.nama', 'like', '%dokter%');
+            })
+            ->orderBy('nama')
+            ->get(['id', 'kode_pegawai', 'nama', 'gelar_depan', 'gelar_belakang']);
 
         return response()->json([
             'polis' => Poli::query()->where('is_active', true)->orderBy('nama_poli')->get(['id', 'kode_poli', 'nama_poli']),
@@ -113,7 +123,7 @@ class PatientRegistrationController extends Controller
         }
 
         try {
-            $visit = DB::transaction(function () use ($patientId, $patientData, $visitData, $data, $request): PatientVisit {
+            $visit = DB::transaction(function () use ($patientId, $patientData, $visitData, $request): PatientVisit {
                 $patient = $patientId !== null ? Patient::query()->lockForUpdate()->findOrFail($patientId) : null;
 
                 if (! empty($patientData['nik'])) {
@@ -238,7 +248,12 @@ class PatientRegistrationController extends Controller
         }
 
         $doctor = Pegawai::query()->whereKey($visitData['practitioner_id'])->where('is_active', true)
-            ->whereHas('profesi', fn ($q) => $q->where('nama', 'like', '%dokter%'))->exists();
+            ->whereExists(function (QueryBuilder $query): void {
+                $query->from('pegawai_profesi')
+                    ->join('master_profesis', 'master_profesis.id', '=', 'pegawai_profesi.profesi_id')
+                    ->whereColumn('pegawai_profesi.pegawai_id', 'pegawais.id')
+                    ->where('master_profesis.nama', 'like', '%dokter%');
+            })->exists();
         if (! $doctor) {
             throw ValidationException::withMessages(['visit.practitioner_id' => 'Pilih dokter aktif yang terdaftar pada master pegawai.']);
         }

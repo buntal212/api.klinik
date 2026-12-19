@@ -8,6 +8,7 @@ use App\Models\Master\Kecamatan;
 use App\Models\Master\Kelurahan;
 use App\Models\Master\Provinsi;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -51,7 +52,11 @@ class WilayahController extends Controller
             ->when($kabupatenKode !== '', fn (Builder $builder) => $builder->where('kabupaten_kode', $kabupatenKode))
             ->when(
                 $kabupatenKode === '' && $provinsiKode !== '',
-                fn (Builder $builder) => $builder->whereHas('kabupaten', fn (Builder $rel) => $rel->where('provinsi_kode', $provinsiKode))
+                fn (Builder $builder) => $builder->whereExists(function (QueryBuilder $query) use ($provinsiKode): void {
+                    $query->from('kabupaten')
+                        ->whereColumn('kabupaten.kode', 'kecamatan.kabupaten_kode')
+                        ->where('provinsi_kode', $provinsiKode);
+                })
             );
 
         return $this->paginateLevel($query, $request);
@@ -68,11 +73,20 @@ class WilayahController extends Controller
             ->when($kecamatanKode !== '', fn (Builder $builder) => $builder->where('kecamatan_kode', $kecamatanKode))
             ->when(
                 $kecamatanKode === '' && $kabupatenKode !== '',
-                fn (Builder $builder) => $builder->whereHas('kecamatan', fn (Builder $rel) => $rel->where('kabupaten_kode', $kabupatenKode))
+                fn (Builder $builder) => $builder->whereExists(function (QueryBuilder $query) use ($kabupatenKode): void {
+                    $query->from('kecamatan')
+                        ->whereColumn('kecamatan.kode', 'kelurahan.kecamatan_kode')
+                        ->where('kabupaten_kode', $kabupatenKode);
+                })
             )
             ->when(
                 $kecamatanKode === '' && $kabupatenKode === '' && $provinsiKode !== '',
-                fn (Builder $builder) => $builder->whereHas('kecamatan.kabupaten', fn (Builder $rel) => $rel->where('provinsi_kode', $provinsiKode))
+                fn (Builder $builder) => $builder->whereExists(function (QueryBuilder $query) use ($provinsiKode): void {
+                    $query->from('kecamatan')
+                        ->join('kabupaten', 'kabupaten.kode', '=', 'kecamatan.kabupaten_kode')
+                        ->whereColumn('kecamatan.kode', 'kelurahan.kecamatan_kode')
+                        ->where('kabupaten.provinsi_kode', $provinsiKode);
+                })
             );
 
         return $this->paginateLevel($query, $request);
