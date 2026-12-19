@@ -39,11 +39,7 @@ class AdminMenuSeeder extends Seeder
                 ['antrean-poliklinik', 'Antrean Poliklinik', null, 'groups', '/antrean/poliklinik'],
                 ['display-antrean', 'Display Antrean', null, 'tv', '/antrean/display'],
             ]],
-            ['pelayanan-dokter', 'Pelayanan Dokter', 'Dukungan pelayanan dan pemeriksaan dokter.', 'stethoscope', '#0F766E', null, [
-                ['daftar-pasien', 'Daftar Pasien', null, 'list_alt', '/pelayanan-dokter/daftar-pasien'],
-                ['pemeriksaan-pasien', 'Pemeriksaan Pasien', null, 'medical_services', '/pelayanan-dokter/pemeriksaan'],
-                ['riwayat-pelayanan', 'Riwayat Pelayanan', null, 'history_edu', '/pelayanan-dokter/riwayat'],
-            ]],
+            
             ['keperawatan', 'Keperawatan', 'Pencatatan asuhan dan asesmen keperawatan.', 'health_and_safety', '#16A34A', null, [
                 ['asesmen-awal', 'Asesmen Awal', null, 'assignment', '/keperawatan/asesmen-awal'],
                 ['asuhan-keperawatan', 'Asuhan Keperawatan', null, 'volunteer_activism', '/keperawatan/asuhan'],

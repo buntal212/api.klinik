@@ -53,36 +53,35 @@ class PelayananSeeder extends Seeder
         $patients = [
             ['nik' => '3174030105810001', 'name' => 'Ibu Siti Aminah', 'gender' => 'F', 'birth_place' => 'Tangerang',
                 'birth_date' => '1981-05-08', 'phone' => '081234567890', 'occupation' => 'Ibu Rumah Tangga',
-                'education' => 'SMA', 'religion' => 'Islam', 'marital_status' => 'married',
-                'insurance_type' => 'puskesmas', 'payment_type' => 'puskesmas'],
+                'education' => 'SMA', 'religion' => 'Islam', 'marital_status' => 'married'],
             ['nik' => '3174081212810002', 'name' => 'Bapak Budi Santoso', 'gender' => 'L', 'birth_place' => 'Jakarta',
                 'birth_date' => '1981-12-12', 'phone' => '081345678901', 'occupation' => 'Pegawai Swasta',
                 'education' => 'S1', 'religion' => 'Islam', 'marital_status' => 'married',
-                'insurance_type' => 'bpjs', 'payment_type' => 'bpjs'],
+                ],
             ['nik' => '3174150703810003', 'name' => 'Ani Wijaya', 'gender' => 'F', 'birth_place' => 'Bogor',
                 'birth_date' => '2015-07-03', 'phone' => '081355566677', 'occupation' => 'Pelajar',
                 'education' => 'SD', 'religion' => 'Islam', 'marital_status' => 'belum_menikah',
-                'insurance_type' => 'bayar sendiri', 'payment_type' => 'privat'],
+                ],
             ['nik' => '3174220919810004', 'name' => 'Bapak Darma Lestari', 'gender' => 'L', 'birth_place' => 'Tangerang',
                 'birth_date' => '1981-09-19', 'phone' => '081277788899', 'occupation' => 'Petani',
                 'education' => 'S1', 'religion' => 'Islam', 'marital_status' => 'married',
-                'insurance_type' => 'bpjs', 'payment_type' => 'bpjs'],
+                ],
             ['nik' => '3174301111810005', 'name' => 'Ibu Dewi Ramadhani', 'gender' => 'F', 'birth_place' => 'Depok',
                 'birth_date' => '1981-11-11', 'phone' => '081288899900', 'occupation' => 'Guru',
                 'education' => 'S1', 'religion' => 'Islam', 'marital_status' => 'married',
-                'insurance_type' => 'bpjs', 'payment_type' => 'bpjs'],
+                ],
             ['nik' => '3174310205810006', 'name' => 'Bapak Eko Prasetyo', 'gender' => 'L', 'birth_place' => 'Cikarang',
                 'birth_date' => '1981-02-05', 'phone' => '081399911122', 'occupation' => 'Kuliner',
                 'education' => 'D3', 'religion' => 'Islam', 'marital_status' => 'married',
-                'insurance_type' => 'privat', 'payment_type' => 'privat'],
+                ],
             ['nik' => '3174380627810007', 'name' => 'Ibu Fitri Handayani', 'gender' => 'F', 'birth_place' => 'Tangerang',
                 'birth_date' => '1981-06-27', 'phone' => '081311122233', 'occupation' => 'Pekerja Kantor',
                 'education' => 'SMA', 'religion' => 'Islam', 'marital_status' => 'duda',
-                'insurance_type' => 'bpjs', 'payment_type' => 'bpjs'],
+                ],
             ['nik' => '3174451212810008', 'name' => 'Bapak Gatot Prasetyo', 'gender' => 'L', 'birth_place' => 'Karawang',
                 'birth_date' => '1981-12-21', 'phone' => '081244455566', 'occupation' => 'Petani',
                 'education' => 'SMA', 'religion' => 'Islam', 'marital_status' => 'married',
-                'insurance_type' => 'bpjs', 'payment_type' => 'bpjs'],
+                ],
         ];
 
         $encounters = [
@@ -194,7 +193,7 @@ class PelayananSeeder extends Seeder
                 ]
             );
 
-            $payer = SistemBayar::query()->where('jenis', $patientData['payment_type'])->first() ?? $payerIds->first();
+            $payer = SistemBayar::query()->where('jenis', $patientData['payment_type'] ?? 'bpjs')->first() ?? $payerIds->first();
 
             $encounter = $encounters[$index % count($encounters)];
 
