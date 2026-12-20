@@ -38,10 +38,10 @@ class PelayananController extends Controller
                         ->orWhere('patient_name', 'like', "%{$search}%");
                 });
             })
-            ->when($status !== '', fn ($q) => $q->where('encounter_status', $status))
-            ->when($poliId > 0, fn ($q) => $q->where('poli_id', $poliId))
-            ->when($visitDateFrom !== '', fn ($q) => $q->whereDate('visit_date', '>=', $visitDateFrom))
-            ->when($visitDateTo !== '', fn ($q) => $q->whereDate('visit_date', '<=', $visitDateTo))
+            ->when($status !== '', fn($q) => $q->where('encounter_status', $status))
+            ->when($poliId > 0, fn($q) => $q->where('poli_id', $poliId))
+            ->when($visitDateFrom !== '', fn($q) => $q->whereDate('visit_date', '>=', $visitDateFrom))
+            ->when($visitDateTo !== '', fn($q) => $q->whereDate('visit_date', '<=', $visitDateTo))
             ->latest('visit_date')
             ->latest('id');
 
@@ -57,7 +57,7 @@ class PelayananController extends Controller
         ];
 
         return response()->json([
-            'data' => array_map(fn (PatientVisit $visit): array => $this->mapVisit($visit), $paginator->items()),
+            'data' => array_map(fn(PatientVisit $visit): array => $this->mapVisit($visit), $paginator->items()),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -83,6 +83,7 @@ class PelayananController extends Controller
             'registration_status' => $visit->registration_status,
             'encounter_status' => $visit->encounter_status,
             'medical_record_number' => $visit->patient?->medical_record_number,
+            'patient_full_name' => $visit->patient_name ?: $visit->patient?->name,
             'patient_name' => $visit->patient_name ?: $visit->patient?->name,
             'patient_nik' => $visit->patient_nik,
             'patient_nik_masked' => $this->maskNik($visit->patient_nik),
@@ -123,7 +124,7 @@ class PelayananController extends Controller
             return null;
         }
 
-        return str_repeat('•', max(strlen($nik) - 4, 0)).substr($nik, -4);
+        return str_repeat('•', max(strlen($nik) - 4, 0)) . substr($nik, -4);
     }
 
     public function summary(Request $request): JsonResponse
@@ -131,7 +132,7 @@ class PelayananController extends Controller
         $visitDate = $request->string('visit_date')->toString();
 
         $base = PatientVisit::query()
-            ->when($visitDate !== '', fn ($q) => $q->whereDate('visit_date', $visitDate));
+            ->when($visitDate !== '', fn($q) => $q->whereDate('visit_date', $visitDate));
 
         return response()->json([
             'data' => [
@@ -146,7 +147,7 @@ class PelayananController extends Controller
     public function show(PatientVisit $visit): JsonResponse
     {
         $visit->load([
-            'patient:id,medical_record_number,name,gender,birth_date,phone,address',
+            'patient:id,medical_record_number,nik,name,gender,birth_place,birth_date,age_years,age_months,age_days,phone,email,address,rt,rw,province_id,regency_id,district_id,village_id,postal_code,marital_status,citizenship,ihs_number,occupation,education,responsible_person,responsible_person_relation,responsible_person_phone,deceased_boolean,deceased_date_time',
             'poli:id,kode_poli,nama_poli',
             'practitioner:id,kode_pegawai,nama,gelar_depan,gelar_belakang',
             'payer:id,kode,nama',
@@ -157,7 +158,82 @@ class PelayananController extends Controller
             'prescriptions.obat:id,kode_kfa,nama_obat,satuan,harga',
         ]);
 
-        return response()->json(['data' => $visit]);
+        return response()->json([
+            'data' => [
+                'id' => $visit->id,
+                'visit_number' => $visit->visit_number,
+                'visit_date' => $visit->visit_date?->toDateString(),
+                'registration_time' => $visit->registration_time,
+                'visit_type' => $visit->visit_type,
+                'visit_method' => $visit->visit_method,
+                'registration_status' => $visit->registration_status,
+                'encounter_status' => $visit->encounter_status,
+                'medical_record_number' => $visit->patient?->medical_record_number,
+                'patient_full_name' => $visit->patient?->name,
+                'patient_nik' => $visit->patient?->nik,
+                'patient_nik_masked' => $this->maskNik($visit->patient?->nik),
+                'patient_gender' => $visit->patient?->gender,
+                'age_label' => $visit->patient ? AgeCalculator::label(AgeCalculator::between($visit->patient->birth_date, $visit->visit_date)) : null,
+                'birth_place' => $visit->patient?->birth_place,
+                'birth_date' => $visit->patient?->birth_date?->toDateString(),
+                'patient_phone' => $visit->patient?->phone,
+                'patient_email' => $visit->patient?->email,
+                'patient_address' => $visit->patient?->address,
+                'chief_complaint' => $visit->chief_complaint,
+                'poli' => $visit->poli ? [
+                    'id' => $visit->poli->id,
+                    'kode_poli' => $visit->poli->kode_poli,
+                    'nama_poli' => $visit->poli->nama_poli,
+                ] : null,
+                'practitioner' => $visit->practitioner ? [
+                    'id' => $visit->practitioner->id,
+                    'name' => $visit->practitioner->namaLengkap(),
+                ] : null,
+                'payer' => $visit->payer ? [
+                    'id' => $visit->payer->id,
+                    'kode' => $visit->payer->kode,
+                    'nama_sistem_bayar' => $visit->payer->nama_sistem_bayar ?? $visit->payer->nama,
+                    'jenis' => $visit->payer->jenis ?? null,
+                ] : null,
+                'examination' => $visit->examination ? [
+                    'id' => $visit->examination->id,
+                    'examined_at' => $visit->examination->examined_at?->toIso8601String(),
+                    'vital_signs' => $visit->examination->vital_signs,
+                    'subjective' => $visit->examination->subjective,
+                    'objective' => $visit->examination->objective,
+                    'assessment' => $visit->examination->assessment,
+                    'plan' => $visit->examination->plan,
+                ] : null,
+                'diagnoses' => $visit->diagnoses->map(fn($d) => [
+                    'id' => $d->id,
+                    'diagnosa_id' => $d->diagnosa_id,
+                    'nama_diagnosa' => $d->diagnosa?->nama_diagnosa,
+                    'kode_icd' => $d->diagnosa?->kode_icd,
+                    'jenis' => $d->jenis,
+                    'catatan' => $d->catatan,
+                ])->values(),
+                'procedures' => $visit->procedures->map(fn($p) => [
+                    'id' => $p->id,
+                    'tindakan_id' => $p->tindakan_id,
+                    'nama_tindakan' => $p->tindakan?->nama_tindakan,
+                    'kode_icd9' => $p->tindakan?->kode_icd9,
+                    'jumlah' => $p->jumlah,
+                    'harga' => $p->harga,
+                    'catatan' => $p->catatan,
+                ])->values(),
+                'prescriptions' => $visit->prescriptions->map(fn($p) => [
+                    'id' => $p->id,
+                    'obat_id' => $p->obat_id,
+                    'nama_obat' => $p->obat?->nama_obat,
+                    'kode_kfa' => $p->obat?->kode_kfa,
+                    'satuan' => $p->obat?->satuan,
+                    'jumlah' => $p->jumlah,
+                    'aturan_pakai' => $p->aturan_pakai,
+                    'catatan' => $p->catatan,
+                    'harga' => $p->harga,
+                ])->values(),
+            ],
+        ]);
     }
 
     public function updateStatus(UpdateEncounterStatusRequest $request, PatientVisit $visit): JsonResponse
