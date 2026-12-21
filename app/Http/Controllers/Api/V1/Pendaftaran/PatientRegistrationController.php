@@ -30,6 +30,7 @@ class PatientRegistrationController extends Controller
     private const SNAPSHOT_MAP = [
         'name' => 'patient_name',
         'nik' => 'patient_nik',
+        'ihs_number' => 'patient_ihs_number',
         'gender' => 'patient_gender',
         'birth_date' => 'patient_birth_date',
         'birth_place' => 'patient_birth_place',
@@ -202,6 +203,7 @@ class PatientRegistrationController extends Controller
             'update_master' => ['sometimes', 'boolean'],
             'patient' => ['required', 'array'],
             'patient.nik' => ['required', 'digits:16'],
+            'patient.ihs_number' => ['sometimes', 'digits:16', 'nullable'],
             'patient.name' => ['required', 'string', 'max:255'],
             'patient.gender' => ['required', Rule::in(['male', 'female', 'other', 'unknown'])],
             'patient.birth_place' => ['nullable', 'string', 'max:150'],
