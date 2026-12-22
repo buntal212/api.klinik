@@ -312,3 +312,239 @@ test('rejects examination with nonexistent diagnosa', function () {
         'diagnoses' => [['diagnosa_id' => 999999, 'jenis' => 'primer']],
     ])->assertStatus(422);
 });
+
+test('saves asesmen awal and tanda vital partially and transitions visit to in-progress', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'planned');
+
+    $response = $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/asesmen-vital', [
+        'chief_complaint' => 'Demam tinggi sejak 3 hari',
+        'riwayat_penyakit_sekarang' => 'Demam naik turun disertai batuk',
+        'riwayat_penyakit_dahulu' => 'Tidak ada',
+        'riwayat_penyakit_keluarga' => 'Hipertensi',
+        'riwayat_pengobatan' => 'Paracetamol 500 mg',
+        'lama_sakit_hari' => 3,
+        'allergies' => [
+            [
+                'kategori' => 'medication',
+                'alergen' => 'Amoxicillin',
+                'reaksi' => 'Ruam kulit',
+                'keparahan' => 'moderate',
+            ],
+        ],
+        'vital_signs' => [
+            'systolic' => 120,
+            'diastolic' => 80,
+            'heart_rate' => 82,
+            'respiratory_rate' => 18,
+            'temperature' => 38.2,
+            'spo2' => 98,
+            'weight' => 70,
+            'height' => 170,
+        ],
+        'kesadaran' => 'Compos Mentis',
+        'kd_sadar_bpjs' => '01',
+        'lingkar_perut' => 82.5,
+        'imt' => 24.22,
+    ])->assertOk();
+
+    $response->assertJsonPath('data.encounter_status', 'in-progress')
+        ->assertJsonPath('data.chief_complaint', 'Demam tinggi sejak 3 hari')
+        ->assertJsonPath('data.examination.allergies.0.alergen', 'Amoxicillin')
+        ->assertJsonPath('data.examination.kd_sadar_bpjs', '01')
+        ->assertJsonPath('data.examination.lama_sakit_hari', 3);
+
+    expect((float) $response->json('data.examination.lingkar_perut'))->toBe(82.5)
+        ->and((float) $response->json('data.examination.imt'))->toBe(24.22);
+});
+
+test('saves soap and structured physical exam partially without overwriting vital signs or allergies', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'planned');
+
+    $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/asesmen-vital', [
+        'allergies' => [
+            [
+                'kategori' => 'medication',
+                'alergen' => 'Amoxicillin',
+                'reaksi' => 'Ruam',
+                'keparahan' => 'moderate',
+            ],
+        ],
+        'vital_signs' => ['systolic' => 125, 'diastolic' => 82],
+    ])->assertOk();
+
+    $response = $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/soap', [
+        'subjective' => 'Pasien mengeluh batuk kering',
+        'objective' => 'Keadaan umum baik',
+        'assessment' => 'ISPA akut',
+        'plan' => 'Terapi simptomatik',
+        'prognosa' => 'Sanam (Sembuh)',
+        'pemeriksaan_fisik' => [
+            'kepala_leher' => 'Normal',
+            'thorax' => 'Vesikuler',
+            'abdomen' => 'Supel',
+            'ekstremitas' => 'Akral hangat',
+            'status_lokalis' => '-',
+            'catatan' => 'Stabil',
+        ],
+    ])->assertOk();
+
+    $response->assertJsonPath('data.examination.subjective', 'Pasien mengeluh batuk kering')
+        ->assertJsonPath('data.examination.prognosa', 'Sanam (Sembuh)')
+        ->assertJsonPath('data.examination.pemeriksaan_fisik.thorax', 'Vesikuler')
+        ->assertJsonPath('data.examination.vital_signs.systolic', 125)
+        ->assertJsonPath('data.examination.allergies.0.alergen', 'Amoxicillin');
+});
+
+test('saves diagnoses with status_kasus and procedures with auto-filled tarif harga', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'planned');
+
+    $response = $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/diagnosa-tindakan', [
+        'diagnoses' => [
+            [
+                'diagnosa_id' => $masters['diagnosa_id'],
+                'jenis' => 'primer',
+                'status_kasus' => 'lama',
+                'catatan' => 'Kontrol rutin',
+            ],
+        ],
+        'procedures' => [
+            [
+                'tindakan_id' => $masters['tindakan_id'],
+                'tarif_id' => $masters['tarif_id'],
+                'jumlah' => 2,
+            ],
+        ],
+    ])->assertOk();
+
+    $response->assertJsonPath('data.diagnoses.0.kode_icd', 'J00')
+        ->assertJsonPath('data.diagnoses.0.nama_diagnosa', 'Catara')
+        ->assertJsonPath('data.diagnoses.0.status_kasus', 'lama')
+        ->assertJsonPath('data.procedures.0.kode_icd9', '99001');
+
+    expect((float) $response->json('data.procedures.0.harga'))->toBe(50000.0);
+});
+
+test('saves e-resep with kfa, jenis_resep, dosis, frekuensi, durasi_hari, and rute_pemberian', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'planned');
+
+    $response = $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/resep', [
+        'prescriptions' => [
+            [
+                'obat_id' => $masters['obat_id'],
+                'jenis_resep' => 'non_racikan',
+                'dosis' => '500 mg',
+                'frekuensi' => '3x1',
+                'durasi_hari' => 5,
+                'rute_pemberian' => 'Oral',
+                'jumlah' => 15,
+                'aturan_pakai' => '3x1 sesudah makan',
+                'catatan' => 'Habiskan bila demam',
+            ],
+        ],
+    ])->assertOk();
+
+    $response->assertJsonPath('data.prescriptions.0.kode_kfa', 'KFA001')
+        ->assertJsonPath('data.prescriptions.0.dosis', '500 mg')
+        ->assertJsonPath('data.prescriptions.0.durasi_hari', 5)
+        ->assertJsonPath('data.prescriptions.0.rute_pemberian', 'Oral');
+
+    expect((float) $response->json('data.prescriptions.0.harga'))->toBe(10000.0);
+});
+
+test('creates, updates with result, and deletes lab orders while enforcing visit ownership', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'planned');
+    $otherVisit = createPelayananVisit($masters, 'planned');
+
+    $createResponse = $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/order-lab', [
+        'jenis' => 'lab',
+        'nama_pemeriksaan' => 'Darah Lengkap',
+        'kode_loinc' => '58410-2',
+        'prioritas' => 'urgent',
+        'catatan_klinis' => 'Evaluasi leukosit',
+    ])->assertOk();
+
+    $createResponse->assertJsonCount(1, 'data.lab_orders');
+    $orderId = $createResponse->json('data.lab_orders.0.id');
+
+    $updateResponse = $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/order-lab', [
+        'id' => $orderId,
+        'jenis' => 'lab',
+        'nama_pemeriksaan' => 'Darah Lengkap',
+        'kode_loinc' => '58410-2',
+        'prioritas' => 'urgent',
+        'status' => 'completed',
+        'hasil' => 'Hb 13.5',
+        'nilai_rujukan' => '12-16',
+        'satuan_hasil' => 'g/dL',
+    ])->assertOk();
+
+    $updateResponse->assertJsonPath('data.lab_orders.0.status', 'completed')
+        ->assertJsonPath('data.lab_orders.0.hasil', 'Hb 13.5');
+
+    expect($updateResponse->json('data.lab_orders.0.resulted_at'))->not->toBeNull();
+
+    // Enforces visit ownership on delete
+    $this->deleteJson('/api/v1/pelayanan/kunjungan/'.$otherVisit->id.'/order-lab/'.$orderId)
+        ->assertNotFound();
+
+    $deleteResponse = $this->deleteJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/order-lab/'.$orderId)
+        ->assertOk();
+
+    $deleteResponse->assertJsonCount(0, 'data.lab_orders');
+});
+
+test('saves edukasi, tindak lanjut, and optional bpjs references then finishes encounter', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'in-progress');
+
+    $response = $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/tindak-lanjut', [
+        'edukasi' => 'Minum obat teratur dan perbanyak cairan',
+        'status_pulang' => 'kontrol_ulang',
+        'kd_status_pulang_bpjs' => '3',
+        'tgl_kontrol_ulang' => '2026-12-30',
+        'faskes_rujukan' => 'RSUD Contoh',
+        'poli_rujukan' => 'Poli Penyakit Dalam',
+        'catatan_tindak_lanjut' => 'Bawa hasil lab',
+        'no_sep' => '0123R0011226V000001',
+        'no_kunjungan_pcare' => 'PCARE-001',
+    ])->assertOk();
+
+    $response->assertJsonPath('data.examination.edukasi', 'Minum obat teratur dan perbanyak cairan')
+        ->assertJsonPath('data.status_pulang', 'kontrol_ulang')
+        ->assertJsonPath('data.kd_status_pulang_bpjs', '3')
+        ->assertJsonPath('data.tgl_kontrol_ulang', '2026-12-30')
+        ->assertJsonPath('data.faskes_rujukan', 'RSUD Contoh')
+        ->assertJsonPath('data.poli_rujukan', 'Poli Penyakit Dalam')
+        ->assertJsonPath('data.catatan_tindak_lanjut', 'Bawa hasil lab')
+        ->assertJsonPath('data.no_sep', '0123R0011226V000001')
+        ->assertJsonPath('data.no_kunjungan_pcare', 'PCARE-001');
+
+    $finishResponse = $this->patchJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/status', [
+        'encounter_status' => 'finished',
+    ])->assertOk();
+
+    $finishResponse->assertJsonPath('data.encounter_status', 'finished');
+    expect($finishResponse->json('data.encounter_end'))->not->toBeNull();
+});
+
+test('rejects invalid partial-save payloads with 422', function () {
+    $masters = preparePelayanan();
+    $visit = createPelayananVisit($masters, 'planned');
+
+    $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/asesmen-vital', [
+        'allergies' => [['kategori' => 'invalid', 'alergen' => 'Debu']],
+    ])->assertStatus(422);
+
+    $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/order-lab', [
+        'jenis' => 'lab',
+    ])->assertStatus(422);
+
+    $this->postJson('/api/v1/pelayanan/kunjungan/'.$visit->id.'/tindak-lanjut', [
+        'status_pulang' => 'invalid',
+    ])->assertStatus(422);
+});
