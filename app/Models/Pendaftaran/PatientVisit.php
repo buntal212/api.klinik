@@ -7,6 +7,7 @@ use App\Models\Master\Poli;
 use App\Models\Master\SistemBayar;
 use App\Models\Pelayanan\VisitDiagnosis;
 use App\Models\Pelayanan\VisitExamination;
+use App\Models\Pelayanan\VisitLabOrder;
 use App\Models\Pelayanan\VisitPrescription;
 use App\Models\Pelayanan\VisitProcedure;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,7 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'visit_number', 'patient_id', 'visit_date', 'registration_time', 'encounter_start', 'encounter_end',
     'visit_type', 'visit_method', 'poli_id', 'practitioner_id', 'sistem_bayar_id', 'insurance_type',
-    'insurance_number', 'referral_number', 'chief_complaint', 'registration_status', 'encounter_status',
+    'insurance_number', 'referral_number', 'no_sep', 'no_kunjungan_pcare', 'chief_complaint',
+    'registration_status', 'encounter_status', 'status_pulang', 'kd_status_pulang_bpjs',
+    'tgl_kontrol_ulang', 'faskes_rujukan', 'poli_rujukan', 'catatan_tindak_lanjut',
     'satusehat_encounter_id', 'created_by',
     'patient_name', 'patient_nik', 'patient_gender', 'patient_birth_date', 'patient_birth_place',
     'age_years', 'age_months', 'age_days', 'patient_phone', 'patient_email', 'patient_address',
@@ -39,6 +42,7 @@ class PatientVisit extends Model
         return [
             'visit_date' => 'date',
             'patient_birth_date' => 'date',
+            'tgl_kontrol_ulang' => 'date',
             'encounter_start' => 'datetime',
             'encounter_end' => 'datetime',
             'insurance_number' => 'encrypted',
@@ -97,5 +101,10 @@ class PatientVisit extends Model
     public function prescriptions(): HasMany
     {
         return $this->hasMany(VisitPrescription::class, 'patient_visit_id');
+    }
+
+    public function labOrders(): HasMany
+    {
+        return $this->hasMany(VisitLabOrder::class, 'patient_visit_id');
     }
 }

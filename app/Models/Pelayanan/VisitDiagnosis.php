@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'patient_visit_id',
     'diagnosa_id',
     'jenis',
+    'status_kasus',
     'catatan',
+    'satusehat_condition_id',
 ])]
 class VisitDiagnosis extends Model
 {

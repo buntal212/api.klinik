@@ -11,16 +11,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'patient_visit_id',
     'obat_id',
+    'jenis_resep',
+    'dosis',
+    'frekuensi',
+    'durasi_hari',
+    'rute_pemberian',
     'jumlah',
     'aturan_pakai',
     'catatan',
     'harga',
+    'satusehat_medreq_id',
 ])]
 class VisitPrescription extends Model
 {
     protected function casts(): array
     {
         return [
+            'durasi_hari' => 'integer',
             'jumlah' => 'integer',
             'harga' => 'decimal:2',
         ];

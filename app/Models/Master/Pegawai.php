@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'kode_pegawai', 'nip', 'nik', 'nama', 'gelar_depan', 'gelar_belakang', 'jenis_kelamin',
+    'kode_pegawai', 'nip', 'nik', 'ihs_number', 'sip', 'nama', 'gelar_depan', 'gelar_belakang', 'jenis_kelamin',
     'tempat_lahir', 'tanggal_lahir', 'agama', 'status_pernikahan', 'foto', 'no_hp', 'email',
     'alamat', 'rt', 'rw', 'kelurahan', 'kecamatan', 'kabupaten', 'provinsi', 'kode_pos',
     'status_kepegawaian_id', 'pendidikan_id', 'tanggal_masuk', 'tanggal_keluar', 'is_active',

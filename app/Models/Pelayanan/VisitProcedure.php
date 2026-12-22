@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'jumlah',
     'harga',
     'catatan',
+    'satusehat_procedure_id',
 ])]
 class VisitProcedure extends Model
 {
