@@ -13,9 +13,16 @@ return new class extends Migration
             $table->string('sip', 100)->nullable()->after('ihs_number');
         });
 
-        Schema::table('patient_visits', function (Blueprint $table): void {
-            $table->string('no_sep', 40)->nullable()->after('referral_number');
-            $table->string('no_kunjungan_pcare', 40)->nullable()->after('no_sep');
+        $hasNoSep = Schema::hasColumn('patient_visits', 'no_sep');
+        $hasNoKunjunganPcare = Schema::hasColumn('patient_visits', 'no_kunjungan_pcare');
+
+        Schema::table('patient_visits', function (Blueprint $table) use ($hasNoSep, $hasNoKunjunganPcare): void {
+            if (! $hasNoSep) {
+                $table->string('no_sep', 40)->nullable()->after('referral_number');
+            }
+            if (! $hasNoKunjunganPcare) {
+                $table->string('no_kunjungan_pcare', 40)->nullable()->after('no_sep');
+            }
             $table->string('status_pulang', 30)->nullable()->after('encounter_status');
             $table->string('kd_status_pulang_bpjs', 20)->nullable()->after('status_pulang');
             $table->date('tgl_kontrol_ulang')->nullable()->after('kd_status_pulang_bpjs');
